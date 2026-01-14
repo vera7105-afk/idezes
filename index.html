@@ -1,0 +1,541 @@
+<!doctype html>
+<html lang="hu" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Az Idézés Művészete - Javított Verzió</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;600;700&amp;display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Quicksand', sans-serif; }
+    
+    /* Animációk */
+    .quote-card { transition: all 0.3s ease; }
+    .quote-card:hover { transform: translateY(-2px); box-shadow: 0 8px 16px rgba(139, 92, 246, 0.2); }
+    .option-btn:hover:not(:disabled) { transform: scale(1.01); background-color: #f3e8ff; }
+    
+    /* Visszajelzés animációk */
+    .correct { animation: correctPulse 0.5s ease; }
+    .incorrect { animation: shake 0.5s ease; }
+    @keyframes correctPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+    @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-10px); } 75% { transform: translateX(10px); } }
+    
+    .fade-in { animation: fadeIn 0.5s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+    
+    .progress-bar { transition: width 0.5s ease; }
+    
+    /* Gap stílusok */
+    .gap-selected { 
+        background-color: #e9d5ff !important; 
+        border-color: #7c3aed !important; 
+        transform: scale(1.1); 
+        box-shadow: 0 0 10px rgba(124, 58, 237, 0.3);
+    }
+  </style>
+ </head>
+ <body class="h-full bg-gradient-to-br from-indigo-50 via-purple-50 to-pink-50">
+  <div id="app" class="h-full w-full overflow-auto">
+   <div class="min-h-full px-4 py-8">
+    <div class="max-w-4xl mx-auto">
+     
+     <header class="text-center mb-8 fade-in">
+      <h1 class="text-4xl md:text-5xl font-bold text-purple-700 mb-2">Az Idézés Művészete</h1>
+      <p class="text-xl text-purple-600">Gyakorló Feladatok 14 Éveseknek</p>
+     </header>
+
+     <div id="tab-selector" class="hidden bg-white rounded-2xl shadow-lg p-2 mb-6 flex flex-col sm:flex-row gap-2">
+         <button id="tab-quiz" class="flex-1 px-6 py-3 rounded-lg font-semibold text-lg transition-all bg-purple-600 text-white shadow-sm"> 📝 Felismerés </button> 
+         <button id="tab-punctuation" class="flex-1 px-6 py-3 rounded-lg font-semibold text-lg transition-all bg-purple-100 text-purple-700 hover:bg-purple-200"> ✏️ Írásjel-pótlás </button>
+     </div>
+
+     <div id="name-section" class="bg-white rounded-2xl shadow-lg p-8 mb-6 fade-in max-w-lg mx-auto">
+      <h2 class="text-2xl font-semibold text-purple-700 mb-4 text-center">Kezdjük el! 🎯</h2>
+      <div class="mb-4">
+          <label class="block text-gray-600 mb-2 font-medium">Hogy hívnak?</label>
+          <input type="text" id="student-name" class="w-full px-4 py-3 border-2 border-purple-300 rounded-lg focus:outline-none focus:border-purple-500 text-lg transition-colors" placeholder="Írd be a neved..."> 
+      </div>
+      <button id="start-btn" class="w-full mt-2 bg-purple-600 text-white px-6 py-3 rounded-lg font-bold text-lg hover:bg-purple-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition-all shadow-md">Kezdés</button>
+     </div>
+
+     <div id="progress-section" class="bg-white rounded-2xl shadow-lg p-6 mb-6 hidden border border-purple-100">
+      <div class="flex justify-between items-center mb-2">
+          <span class="text-lg font-bold text-purple-800">Haladás</span> 
+          <span id="progress-text" class="text-lg text-purple-600 font-mono bg-purple-100 px-2 py-1 rounded">0/0</span>
+      </div>
+      <div class="w-full bg-purple-100 rounded-full h-4 overflow-hidden shadow-inner">
+       <div id="progress-bar" class="progress-bar bg-gradient-to-r from-purple-500 to-indigo-600 h-4 rounded-full" style="width: 0%"></div>
+      </div>
+      <div class="mt-3 flex justify-between text-sm text-gray-600 font-medium">
+          <span>Szint: <span id="level-indicator" class="text-purple-700">1 - Kezdő</span></span>
+      </div>
+     </div>
+
+     <div id="task-section" class="hidden">
+      <div class="quote-card bg-white rounded-2xl shadow-lg p-6 md:p-8 mb-6 border border-purple-100">
+       <div class="mb-6">
+        <span id="task-level" class="inline-block bg-purple-100 text-purple-800 px-3 py-1 rounded-full text-xs font-bold tracking-wider mb-4 uppercase">Szint 1</span>
+        <h3 class="text-xl font-semibold text-gray-800 mb-4">Válaszd ki a helyes idézési módot!</h3>
+        <div class="bg-purple-50 p-6 rounded-xl border-l-4 border-purple-500 shadow-sm">
+         <p id="task-text" class="text-xl text-gray-800 italic font-serif leading-relaxed"></p>
+        </div>
+       </div>
+       <div id="options-container" class="space-y-3">
+           </div>
+      </div>
+      
+      <div id="feedback" class="hidden bg-white rounded-2xl shadow-lg p-6 mb-6 border-l-8 transition-all">
+       <h4 id="feedback-title" class="text-2xl font-bold mb-2"></h4>
+       <p id="feedback-text" class="text-lg text-gray-700 leading-relaxed"></p>
+       <button id="next-btn" class="mt-6 w-full md:w-auto bg-purple-600 text-white px-8 py-3 rounded-lg font-bold text-lg hover:bg-purple-700 shadow-md transition-transform hover:-translate-y-1">Következő Feladat ➜</button>
+      </div>
+     </div>
+
+     <div id="punctuation-section" class="hidden">
+      <div class="quote-card bg-white rounded-2xl shadow-lg p-6 md:p-8 mb-6 border border-purple-100">
+       <div class="mb-6">
+        <span id="punctuation-task-level" class="inline-block bg-purple-100 text-purple-800 px-3 py-1 rounded-full text-xs font-bold tracking-wider mb-4 uppercase">Szint 1</span>
+        <h3 class="text-xl font-semibold text-gray-800 mb-2">Pótold a hiányzó írásjeleket!</h3>
+        <p class="text-sm text-gray-500 mb-4 italic">Kattints a lila vonalra, majd használd a lenti gombokat.</p>
+        
+        <div class="bg-gradient-to-r from-purple-50 to-white p-6 rounded-xl border border-purple-200 mb-6 shadow-inner">
+         <p id="punctuation-task-text" class="text-xl md:text-2xl text-gray-800 leading-loose font-medium font-serif"></p>
+        </div>
+
+        <div class="bg-slate-50 p-5 rounded-xl border border-slate-200 shadow-sm">
+         <div class="flex justify-between items-center mb-3">
+             <p class="text-sm text-slate-700 font-bold uppercase tracking-wide">Eszköztár</p>
+         </div>
+         <div class="flex flex-wrap gap-2 justify-center sm:justify-start">
+            <button class="punctuation-btn px-3 py-2 sm:px-4 sm:py-3 bg-white border-b-4 border-slate-300 rounded-lg hover:bg-blue-50 hover:border-blue-300 active:border-b-0 active:translate-y-1 transition-all font-bold text-xl min-w-[50px] text-slate-700" data-char='"'>"</button> 
+            <button class="punctuation-btn px-3 py-2 sm:px-4 sm:py-3 bg-white border-b-4 border-slate-300 rounded-lg hover:bg-blue-50 hover:border-blue-300 active:border-b-0 active:translate-y-1 transition-all font-bold text-xl min-w-[50px] text-slate-700" data-char=":">:</button> 
+            <button class="punctuation-btn px-3 py-2 sm:px-4 sm:py-3 bg-white border-b-4 border-slate-300 rounded-lg hover:bg-blue-50 hover:border-blue-300 active:border-b-0 active:translate-y-1 transition-all font-bold text-xl min-w-[50px] text-slate-700" data-char="-">-</button> 
+            <button class="punctuation-btn px-3 py-2 sm:px-4 sm:py-3 bg-white border-b-4 border-slate-300 rounded-lg hover:bg-blue-50 hover:border-blue-300 active:border-b-0 active:translate-y-1 transition-all font-bold text-xl min-w-[50px] text-slate-700" data-char=".">.</button> 
+            <button class="punctuation-btn px-3 py-2 sm:px-4 sm:py-3 bg-white border-b-4 border-slate-300 rounded-lg hover:bg-blue-50 hover:border-blue-300 active:border-b-0 active:translate-y-1 transition-all font-bold text-xl min-w-[50px] text-slate-700" data-char="?">?</button> 
+            <button class="punctuation-btn px-3 py-2 sm:px-4 sm:py-3 bg-white border-b-4 border-slate-300 rounded-lg hover:bg-blue-50 hover:border-blue-300 active:border-b-0 active:translate-y-1 transition-all font-bold text-xl min-w-[50px] text-slate-700" data-char="!">!</button> 
+            <button class="punctuation-btn px-3 py-2 sm:px-4 sm:py-3 bg-white border-b-4 border-slate-300 rounded-lg hover:bg-blue-50 hover:border-blue-300 active:border-b-0 active:translate-y-1 transition-all font-bold text-xl min-w-[50px] text-slate-700" data-char=",">,</button>
+            <div class="w-px h-10 bg-slate-300 mx-2 hidden sm:block"></div>
+            <button class="punctuation-btn px-4 py-3 bg-slate-200 border-b-4 border-slate-400 rounded-lg hover:bg-slate-300 active:border-b-0 active:translate-y-1 transition-all font-bold text-sm min-w-[80px] text-slate-800" data-char=" ">␣ Szóköz</button>
+            <button id="backspace-btn" class="px-4 py-3 bg-red-100 border-b-4 border-red-300 rounded-lg hover:bg-red-200 text-red-700 active:border-b-0 active:translate-y-1 transition-all font-bold text-lg min-w-[60px]">⌫</button>
+         </div>
+        </div>
+       </div>
+       <div class="flex gap-3">
+           <button id="check-punctuation-btn" class="flex-1 bg-purple-600 text-white px-6 py-4 rounded-xl font-bold text-lg hover:bg-purple-700 shadow-lg transition-transform hover:-translate-y-1">Ellenőrzés</button> 
+           <button id="reset-punctuation-btn" class="px-6 py-4 bg-gray-100 text-gray-600 border border-gray-300 rounded-xl font-bold text-lg hover:bg-gray-200 transition-colors">🔄 Újra</button>
+       </div>
+      </div>
+
+      <div id="punctuation-feedback" class="hidden bg-white rounded-2xl shadow-lg p-6 mb-6 border-l-8 transition-all">
+       <h4 id="punctuation-feedback-title" class="text-2xl font-bold mb-2"></h4>
+       <p id="punctuation-feedback-text" class="text-lg text-gray-700 mb-4"></p>
+       
+       <div class="grid md:grid-cols-2 gap-4">
+           <div class="bg-green-50 p-4 rounded-lg border border-green-200">
+            <p class="text-xs text-green-800 font-bold uppercase mb-1">Helyes megoldás:</p>
+            <p id="punctuation-correct-answer" class="text-lg text-gray-800 font-serif"></p>
+           </div>
+           <div class="bg-blue-50 p-4 rounded-lg border border-blue-200">
+            <p class="text-xs text-blue-800 font-bold uppercase mb-1">Te válaszod:</p>
+            <p id="punctuation-user-answer" class="text-lg text-gray-800 font-serif"></p>
+           </div>
+       </div>
+       
+       <button id="punctuation-next-btn" class="mt-6 w-full md:w-auto bg-purple-600 text-white px-8 py-3 rounded-lg font-bold text-lg hover:bg-purple-700 shadow-md transition-transform hover:-translate-y-1">Következő Feladat ➜</button>
+      </div>
+     </div>
+
+     <div id="result-section" class="hidden">
+      <div class="bg-white rounded-2xl shadow-xl p-8 text-center fade-in max-w-lg mx-auto">
+       <div class="text-6xl mb-4 animate-bounce">🎉</div>
+       <h2 class="text-3xl font-bold text-purple-700 mb-4">Gratulálok!</h2>
+       <p class="text-xl text-gray-600 mb-8">Sikeresen teljesítetted a feladatsort.</p>
+       
+       <div class="bg-purple-50 rounded-2xl p-8 mb-8 border border-purple-100">
+        <p class="text-lg text-purple-800 mb-2">Végeredményed:</p>
+        <p class="text-5xl font-bold text-purple-600"><span id="final-score"></span></p>
+       </div>
+       
+       <button id="restart-btn" class="w-full bg-purple-600 text-white px-8 py-4 rounded-xl font-bold text-lg hover:bg-purple-700 shadow-lg transition-transform hover:-translate-y-1">Gyakorlás Újrakezdése</button>
+      </div>
+     </div>
+
+    </div>
+   </div>
+  </div>
+
+  <script>
+    /* =========================================
+       1. MOCK SDK (ÖNÁLLÓ MŰKÖDÉS)
+       ========================================= */
+    window.dataSdk = { 
+        init: async(h) => { h.onDataChanged([]); return {isOk:true} }, 
+        create: async() => { return {isOk:true} } 
+    };
+    window.elementSdk = { 
+        init: (c) => { c.onConfigChange(c.defaultConfig) }, 
+        setConfig: () => {} 
+    };
+
+    /* =========================================
+       2. ADATBÁZIS (FELADATOK - JAVÍTOTT BEÉKELÉS)
+       ========================================= */
+    
+    // KVÍZ FELADATOK
+    const tasks = [
+      // SZINT 1
+      { level: 1, text: 'Anya szólt: "Ebédidő van!"', correctAnswer: 1, explanation: "Az idéző mondat (Anya szólt) elöl áll, kettősponttal zárul." },
+      { level: 1, text: '"Siessünk!" - sürgette Tomi.', correctAnswer: 2, explanation: "Az idézet áll elöl, utána gondolatjellel jön az idéző mondat." },
+      { level: 1, text: '"Nem tudom - felelte Éva - hol lehet a kulcs."', correctAnswer: 3, explanation: "Az idéző mondat (felelte Éva) beékelődik az idézetbe." },
+      { level: 1, text: 'A tanár megkérdezte: "Ki hiányzik ma?"', correctAnswer: 1, explanation: "Az idéző mondat vezeti be a kérdést." },
+      { level: 1, text: '"Bárcsak nyár lenne" - sóhajtott fel Anna.', correctAnswer: 2, explanation: "Az idézettel kezdünk, utána áll a beszélő megjelölése." },
+      // SZINT 2
+      { level: 2, text: 'Az orvos határozottan utasította: "Vegyen mély levegőt, és tartsa bent!"', correctAnswer: 1, explanation: "Hosszabb idéző mondat áll elöl." },
+      { level: 2, text: '"Ezt a feladatot - magyarázta a tanár - mindenkinek meg kell oldania."', correctAnswer: 3, explanation: "A beékelés megszakítja a mondatfolyamot, a mondaton belül nem teszünk új idézőjelet." },
+      { level: 2, text: '"Milyen gyönyörű ez a naplemente!" - álmélkodott a kisfiú.', correctAnswer: 2, explanation: "Felkiáltó mondat idézése hátravetett idéző mondattal." },
+      { level: 2, text: 'Zrínyi Miklós így buzdította katonáit: "Ne bántsd a magyart!"', correctAnswer: 1, explanation: "Történelmi idézet, elöl álló bevezetéssel." },
+      { level: 2, text: '"Ha eláll az eső - ígérte apa - elmegyünk fagyizni."', correctAnswer: 3, explanation: "Feltételes mondat megszakítva, a közbeékelésnél nincs extra idézőjel." },
+      // SZINT 3
+      { level: 3, text: '"Vajon miért nem jött el - tűnődött hangosan - amikor megígérte?"', correctAnswer: 3, explanation: "A kérdő mondat van megszakítva az idéző mondattal." },
+      { level: 3, text: 'A kapitány a fedélzetről kiáltotta: "Mindenki a helyére, vihar közeleg!"', correctAnswer: 1, explanation: "Bővített idéző mondat áll az idézet előtt." },
+      { level: 3, text: '"Soha ne add fel az álmaidat, küzdj értük végig!" - tanácsolta a nagyapám.', correctAnswer: 2, explanation: "Két tagmondatból álló idézet elöl." },
+      { level: 3, text: '"Kérem - szólt az ügyintéző - töltse ki a nyomtatványt, és írja alá!"', correctAnswer: 3, explanation: "Felszólító mondat beékeléssel, belső idézőjelek nélkül." },
+      { level: 3, text: 'Petőfi Sándor a Nemzeti dalban írta: "A magyarok istenére esküszünk."', correctAnswer: 1, explanation: "Irodalmi példa elöl álló idéző mondattal." }
+    ];
+
+    // ÍRÁSJEL-PÓTLÁS FELADATOK
+    // JAVÍTVA: Csak a mondat legelején és legvégén van idézőjel a 3. típusnál
+    const punctuationTasks = [
+      // SZINT 1
+      { level: 1, text: 'Péter kérdezte___Hány óra van___', correctAnswer: 'Péter kérdezte: "Hány óra van?"', explanation: "Kérdő mondat bevezetése: kettőspont, szóköz, idézőjel, végén kérdőjel és idézőjel." },
+      { level: 1, text: '___Gyere ide___ - kiáltotta Kata.', correctAnswer: '"Gyere ide!" - kiáltotta Kata.', explanation: "Felszólítás az elején: idézőjelek és felkiáltójel az idézeten belül." },
+      { level: 1, text: 'A tábla felirata ez volt___Fűre lépni tilos___', correctAnswer: 'A tábla felirata ez volt: "Fűre lépni tilos!"', explanation: "Felirat idézése: kettőspont után idézőjelek." },
+      { level: 1, text: '___Nem hiszem el___ - suttogta.', correctAnswer: '"Nem hiszem el" - suttogta.', explanation: "Egyszerű kijelentés elöl: idézőjelek kellenek." },
+      // SZINT 2 (Beékelésnél a középső résznél nem kérünk idézőjelet a gapben)
+      { level: 2, text: '___Szerintem___ - vélte Panni - ___ez a jó megoldás___', correctAnswer: '"Szerintem - vélte Panni - ez a jó megoldás."', explanation: "Beékelésnél az egész idézetet egybe zárjuk: csak az elején és végén van idézőjel." },
+      { level: 2, text: '___Induljunk___ - sürgette Apa - ___mert lekésjük a buszt___', correctAnswer: '"Induljunk - sürgette Apa - mert lekésjük a buszt!"', explanation: "A mondat elején nyitó idézőjel, a legvégén az írásjel és a záró idézőjel áll." },
+      { level: 2, text: 'A tanár figyelmeztette őket___Csendben legyetek___', correctAnswer: 'A tanár figyelmeztette őket: "Csendben legyetek!"', explanation: "Utasítás idézése: kettőspont és felkiáltójel." },
+      { level: 2, text: '___Mi történt___ - kérdezte meglepetten Zoli.', correctAnswer: '"Mi történt?" - kérdezte meglepetten Zoli.', explanation: "Kérdőjel az idézeten belülre kerül." },
+      // SZINT 3
+      { level: 3, text: '___Bárcsak___ - sóhajtotta a lány - ___itt lennél velem___', correctAnswer: '"Bárcsak - sóhajtotta a lány - itt lennél velem!"', explanation: "Óhajtó mondat megszakítása: csak a mondat két szélén van idézőjel." },
+      { level: 3, text: 'Kölcsey így kezdi a Himnuszt___Isten, áldd meg a magyart___', correctAnswer: 'Kölcsey így kezdi a Himnuszt: "Isten, áldd meg a magyart!"', explanation: "Irodalmi idézet pontos írásjelhasználata." },
+      { level: 3, text: '___Hová mész___ - kiáltott utána - ___és mikor jössz vissza___', correctAnswer: '"Hová mész - kiáltott utána - és mikor jössz vissza?"', explanation: "Összetett kérdés megszakítása: a kérdőjel és a záró idézőjel csak a legvégére kerül." },
+      { level: 3, text: '___Vigyázz___ - szólt rá ijedten - ___a lépcső csúszik___', correctAnswer: '"Vigyázz - szólt rá ijedten - a lépcső csúszik!"', explanation: "Figyelmeztetés megszakítása: egy idézőjelpárral oldjuk meg." }
+    ];
+
+    /* =========================================
+       3. LOGIKA ÉS VEZÉRLÉS
+       ========================================= */
+    let currentTaskIndex = 0;
+    let correctAnswers = 0;
+    let currentMode = 'quiz';
+    let punctuationCurrentTaskIndex = 0;
+    let punctuationCorrectAnswers = 0;
+    let currentAnswerText = '';
+    let selectedGapElement = null;
+
+    // --- Segédfüggvény: Idézőjel normalizálás ---
+    function normalizeQuotes(str) {
+      if (!str) return '';
+      return str
+        .replace(/[\u2018\u2019\u201A\u201B]/g, "'") // Okos aposztrófok
+        .replace(/[\u201C\u201D\u201E\u201F]/g, '"') // Okos idézőjelek
+        .replace(/""/g, '"'); // Duplázás javítása
+    }
+
+    // --- Inicializálás ---
+    function init() {
+      // Kezdés gomb
+      const startBtn = document.getElementById('start-btn');
+      const nameInput = document.getElementById('student-name');
+      
+      nameInput.addEventListener('input', (e) => {
+          startBtn.disabled = !e.target.value.trim();
+          if(e.target.value.trim()) e.target.classList.remove('border-red-500');
+      });
+
+      startBtn.onclick = () => {
+        if(nameInput.value.trim()){
+          document.getElementById('name-section').classList.add('hidden');
+          document.getElementById('tab-selector').classList.remove('hidden');
+          switchTab('quiz');
+        } else {
+            nameInput.classList.add('border-red-500');
+        }
+      };
+      
+      // Tabok
+      document.getElementById('tab-quiz').onclick = () => switchTab('quiz');
+      document.getElementById('tab-punctuation').onclick = () => switchTab('punctuation');
+      
+      // Navigáció
+      document.getElementById('next-btn').onclick = () => { currentTaskIndex++; loadTask(); };
+      document.getElementById('punctuation-next-btn').onclick = () => { punctuationCurrentTaskIndex++; loadPunctuationTask(); };
+      
+      // Műveletek
+      document.getElementById('check-punctuation-btn').onclick = checkPunctuationAnswer;
+      document.getElementById('reset-punctuation-btn').onclick = loadPunctuationTask;
+      document.getElementById('restart-btn').onclick = () => location.reload();
+      
+      // Billentyűzet inicializálás
+      setupKeyboard();
+    }
+
+    function switchTab(mode) {
+      currentMode = mode;
+      
+      // Gomb stílusok frissítése
+      const activeClass = 'bg-purple-600 text-white shadow-md';
+      const inactiveClass = 'bg-purple-100 text-purple-700 hover:bg-purple-200';
+      
+      const qBtn = document.getElementById('tab-quiz');
+      const pBtn = document.getElementById('tab-punctuation');
+      
+      qBtn.className = `flex-1 px-6 py-3 rounded-lg font-semibold text-lg transition-all ${mode === 'quiz' ? activeClass : inactiveClass}`;
+      pBtn.className = `flex-1 px-6 py-3 rounded-lg font-semibold text-lg transition-all ${mode === 'punctuation' ? activeClass : inactiveClass}`;
+      
+      // Szekciók váltása
+      document.getElementById('task-section').classList.add('hidden');
+      document.getElementById('punctuation-section').classList.add('hidden');
+      document.getElementById('progress-section').classList.remove('hidden');
+      
+      if(mode === 'quiz') loadTask();
+      else loadPunctuationTask();
+    }
+
+    // --- KVÍZ LOGIKA ---
+    function loadTask() {
+      if(currentTaskIndex >= tasks.length) { showResults(); return; }
+      
+      document.getElementById('task-section').classList.remove('hidden');
+      document.getElementById('feedback').classList.add('hidden');
+      
+      const task = tasks[currentTaskIndex];
+      document.getElementById('task-text').textContent = task.text;
+      document.getElementById('task-level').textContent = 'Szint ' + task.level;
+      
+      const container = document.getElementById('options-container');
+      container.innerHTML = '';
+      
+      ['Idéző mondat elöl', 'Idézet elöl', 'Beékelés'].forEach((opt, i) => {
+        const btn = document.createElement('button');
+        btn.className = 'option-btn w-full text-left px-6 py-4 bg-purple-50 hover:bg-purple-100 rounded-xl border-2 border-purple-200 text-gray-800 font-semibold text-lg transition-colors';
+        btn.innerHTML = `<span class="font-bold text-purple-600 mr-2">${i+1}.</span> ${opt}`;
+        
+        btn.onclick = () => {
+          const isCorrect = (i+1) === task.correctAnswer;
+          
+          // Gombok tiltása
+          document.querySelectorAll('.option-btn').forEach(b => {
+              b.disabled = true;
+              b.classList.add('opacity-70');
+          });
+          
+          if(isCorrect) { 
+              btn.classList.remove('bg-purple-50', 'border-purple-200', 'opacity-70');
+              btn.classList.add('correct', 'bg-green-100', 'border-green-500', 'text-green-800'); 
+              correctAnswers++; 
+          } else { 
+              btn.classList.remove('bg-purple-50', 'border-purple-200', 'opacity-70');
+              btn.classList.add('incorrect', 'bg-red-100', 'border-red-500', 'text-red-800');
+              
+              // Helyes válasz megjelölése
+              const correctBtn = container.children[task.correctAnswer - 1];
+              correctBtn.classList.remove('bg-purple-50', 'border-purple-200', 'opacity-70');
+              correctBtn.classList.add('bg-green-100', 'border-green-500');
+          }
+          
+          const feedback = document.getElementById('feedback');
+          feedback.classList.remove('hidden');
+          feedback.className = `mt-6 rounded-2xl shadow-lg p-6 mb-6 border-l-8 transition-all ${isCorrect ? 'bg-green-50 border-green-500' : 'bg-red-50 border-red-500'}`;
+          
+          document.getElementById('feedback-title').textContent = isCorrect ? '✅ Helyes válasz!' : '❌ Sajnos nem jó...';
+          document.getElementById('feedback-title').className = `text-2xl font-bold mb-2 ${isCorrect ? 'text-green-700' : 'text-red-700'}`;
+          document.getElementById('feedback-text').textContent = task.explanation;
+          
+          updateProgress(currentTaskIndex + 1, tasks.length, correctAnswers);
+        };
+        container.appendChild(btn);
+      });
+      
+      updateProgress(currentTaskIndex, tasks.length, correctAnswers);
+    }
+
+    // --- ÍRÁSJEL-PÓTLÁS LOGIKA ---
+    function loadPunctuationTask() {
+      if(punctuationCurrentTaskIndex >= punctuationTasks.length) { showResults(); return; }
+      
+      // UI Reset
+      document.getElementById('punctuation-section').classList.remove('hidden');
+      document.getElementById('punctuation-feedback').classList.add('hidden');
+      document.getElementById('check-punctuation-btn').disabled = false;
+      document.getElementById('check-punctuation-btn').classList.remove('opacity-50', 'cursor-not-allowed');
+      
+      // Gombok engedélyezése
+      document.querySelectorAll('.punctuation-btn').forEach(b => {
+          b.disabled = false;
+          b.classList.remove('opacity-50', 'cursor-not-allowed');
+      });
+      document.getElementById('backspace-btn').disabled = false;
+      
+      const task = punctuationTasks[punctuationCurrentTaskIndex];
+      currentAnswerText = task.text;
+      document.getElementById('punctuation-task-level').textContent = 'Szint ' + task.level;
+      
+      renderPunctuationText(task.text);
+      updateProgress(punctuationCurrentTaskIndex, punctuationTasks.length, punctuationCorrectAnswers);
+    }
+
+    function renderPunctuationText(text) {
+      const container = document.getElementById('punctuation-task-text');
+      container.innerHTML = '';
+      selectedGapElement = null;
+      
+      let i = 0;
+      while(i < text.length) {
+        if(text.substring(i, i+3) === '___') {
+          const gap = document.createElement('span');
+          gap.className = 'inline-flex items-center justify-center min-w-[60px] h-12 border-b-4 border-purple-300 mx-1 px-3 text-purple-900 font-bold cursor-pointer hover:bg-purple-100 transition-all select-none text-2xl bg-white rounded-t-lg';
+          gap.dataset.type = 'gap';
+          gap.textContent = ''; 
+          
+          gap.onclick = () => selectGap(gap);
+          container.appendChild(gap);
+          i += 3;
+        } else {
+          const span = document.createElement('span');
+          span.textContent = text[i];
+          container.appendChild(span);
+          i++;
+        }
+      }
+      
+      // Első gap kiválasztása
+      const firstGap = container.querySelector('[data-type="gap"]');
+      if(firstGap) selectGap(firstGap);
+    }
+
+    function selectGap(el) {
+      // Előzőről levesszük
+      if(selectedGapElement) {
+          selectedGapElement.classList.remove('gap-selected');
+      }
+      // Újat kijelöljük
+      selectedGapElement = el;
+      el.classList.add('gap-selected');
+    }
+
+    function setupKeyboard() {
+        document.querySelectorAll('.punctuation-btn').forEach(btn => {
+          btn.onclick = () => {
+            if(!selectedGapElement) return;
+            
+            // Gap limit: Max 4 karakter
+            if(selectedGapElement.textContent.length < 4) {
+              const char = btn.dataset.char; // data-char használata a biztos szóközért
+              selectedGapElement.textContent += char;
+            } else {
+                // Rázkódás ha tele van
+                selectedGapElement.classList.add('incorrect');
+                setTimeout(() => selectedGapElement.classList.remove('incorrect'), 500);
+            }
+          };
+        });
+
+        document.getElementById('backspace-btn').onclick = () => {
+          if(selectedGapElement && selectedGapElement.textContent.length > 0) {
+            selectedGapElement.textContent = selectedGapElement.textContent.slice(0, -1);
+          }
+        };
+    }
+
+    function checkPunctuationAnswer() {
+      const task = punctuationTasks[punctuationCurrentTaskIndex];
+      const gaps = document.querySelectorAll('[data-type="gap"]');
+      let userAnswer = '';
+      let gapIndex = 0;
+      let i = 0;
+      
+      // Válasz felépítése
+      while(i < currentAnswerText.length) {
+        if(currentAnswerText.substring(i, i+3) === '___') {
+          userAnswer += gaps[gapIndex].textContent;
+          gapIndex++;
+          i += 3;
+        } else {
+          userAnswer += currentAnswerText[i];
+          i++;
+        }
+      }
+      
+      const normUser = normalizeQuotes(userAnswer).trim();
+      const normCorrect = normalizeQuotes(task.correctAnswer).trim();
+      const isCorrect = normUser === normCorrect;
+      
+      // Vizuális visszajelzés a gapeken
+      gaps.forEach(g => { 
+          g.classList.remove('border-purple-300', 'gap-selected', 'bg-white'); 
+          if(isCorrect) {
+              g.classList.add('bg-green-200', 'border-green-600', 'text-green-900');
+          } else {
+              g.classList.add('bg-red-100', 'border-red-400', 'text-red-900');
+          }
+      });
+      
+      if(isCorrect) punctuationCorrectAnswers++;
+      
+      // Gombok tiltása
+      document.getElementById('check-punctuation-btn').disabled = true;
+      document.getElementById('check-punctuation-btn').classList.add('opacity-50', 'cursor-not-allowed');
+      document.querySelectorAll('.punctuation-btn').forEach(b => {
+          b.disabled = true;
+          b.classList.add('opacity-50', 'cursor-not-allowed');
+      });
+      document.getElementById('backspace-btn').disabled = true;
+      
+      // Feedback megjelenítés
+      const feedback = document.getElementById('punctuation-feedback');
+      feedback.classList.remove('hidden');
+      feedback.className = `hidden mt-6 bg-white rounded-2xl shadow-lg p-6 mb-6 border-l-8 transition-all ${isCorrect ? 'border-green-500' : 'border-red-500'}`;
+      // Újra remove hidden mert felülírtuk a classListet
+      feedback.classList.remove('hidden');
+
+      document.getElementById('punctuation-feedback-title').innerHTML = isCorrect ? '✅ Tökéletes!' : '❌ Nem teljesen jó...';
+      document.getElementById('punctuation-feedback-title').className = `text-2xl font-bold mb-2 ${isCorrect ? 'text-green-700' : 'text-red-700'}`;
+      
+      document.getElementById('punctuation-feedback-text').textContent = task.explanation;
+      document.getElementById('punctuation-correct-answer').textContent = task.correctAnswer;
+      document.getElementById('punctuation-user-answer').textContent = userAnswer || "(üres)";
+      
+      // Stílusozás a válasz dobozoknak
+      document.getElementById('punctuation-user-answer').parentElement.className = `p-4 rounded-lg border ${isCorrect ? 'bg-green-50 border-green-200' : 'bg-red-50 border-red-200'}`;
+      
+      updateProgress(punctuationCurrentTaskIndex + 1, punctuationTasks.length, punctuationCorrectAnswers);
+    }
+
+    // --- KÖZÖS FUNKCIÓK ---
+    function updateProgress(curr, total, correct) {
+      const pct = (curr / total) * 100;
+      document.getElementById('progress-bar').style.width = pct + '%';
+      document.getElementById('progress-text').textContent = `${curr}/${total}`;
+      document.getElementById('final-score').textContent = `${correctAnswers + punctuationCorrectAnswers} / ${tasks.length + punctuationTasks.length}`;
+      
+      // Szint kijelzés
+      const level = tasks[Math.min(curr, tasks.length-1)]?.level || punctuationTasks[Math.min(curr, punctuationTasks.length-1)]?.level || 1;
+      const levelNames = ["Kezdő", "Középhaladó", "Haladó"];
+      document.getElementById('level-indicator').textContent = `${level} - ${levelNames[level-1] || 'Mester'}`;
+    }
+
+    function showResults() {
+      document.getElementById('task-section').classList.add('hidden');
+      document.getElementById('punctuation-section').classList.add('hidden');
+      document.getElementById('tab-selector').classList.add('hidden');
+      document.getElementById('progress-section').classList.add('hidden');
+      document.getElementById('result-section').classList.remove('hidden');
+    }
+
+    // Indítás
+    init();
+  </script>
+ </body>
+</html>
